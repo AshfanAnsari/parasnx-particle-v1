@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paras NX — Golden Particle Opening</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Cinzel:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}body{font-family:Cinzel,serif;background:#06231a;color:#fff;overflow:hidden}
+.hero{position:fixed;inset:0;background:radial-gradient(120% 90% at 80% 10%,#14532d 0,#0b3d2a 42%,#041f16 100%);display:flex;flex-direction:column;justify-content:flex-end;padding:28px 24px 44px;opacity:0}
+.hero:before{content:"";position:absolute;inset:18px;border:1px solid #91b47f55;border-radius:28px}
+.eyebrow{letter-spacing:.35em;font-size:11px;color:#91B47F}
+h1{font-family:"Cormorant Garamond",serif;font-weight:500;font-size:clamp(52px,15vw,96px);line-height:.95;margin:14px 0}
+h1 em{color:#d8b25c}
+p{letter-spacing:.18em;font-size:12px;line-height:2;color:#e8f0e4}
+.cta{margin-top:24px;align-self:flex-start;background:#d8b25c;color:#06231a;padding:14px 22px;border-radius:999px;font-size:12px;letter-spacing:.2em}
+#void{position:fixed;inset:0;background:radial-gradient(90% 70% at 50% 42%,#0e4a33,#06231a 55%,#02150e);z-index:3}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#mark{position:absolute;left:50%;top:42%;width:min(72vw,340px);transform:translate(-50%,-50%);opacity:0;z-index:4;will-change:transform,opacity}
+#corner{position:fixed;left:16px;top:16px;width:58px;z-index:5;opacity:0}
+.brand{position:fixed;left:84px;top:30px;z-index:5;letter-spacing:.3em;font-size:13px;opacity:0}
+</style></head><body>
+<section class="hero" id="hero"><div class="eyebrow">PARAS NX × HI GOLD · BEGUM BAZAR, HYDERABAD</div>
+<h1>Gold that<br><em>tells your story</em></h1><p>1 GRAM GOLD JEWELLERY</p><div class="cta">EXPLORE COLLECTION</div></section>
+<div id="void"><canvas id="c"></canvas><img id="mark" src="pnx-gold.png" alt="PNX gold logo"></div>
+<img id="corner" src="pnx-gold.png" alt=""><div class="brand" id="brand">PARAS NX</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),mark=document.getElementById('mark'),
+hero=document.getElementById('hero'),voidEl=document.getElementById('void'),corner=document.getElementById('corner'),brand=document.getElementById('brand');
+let W,H,parts=[],targets=[];
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function resize(){W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio}
+resize();addEventListener('resize',resize);
+const img=new Image();img.src='pnx-gold.png';
+img.onload=()=>{ // sample gold pixels as particle targets
+ const s=document.createElement('canvas');s.width=180;s.height=168;const g=s.getContext('2d');g.drawImage(img,0,0,180,168);
+ const d=g.getImageData(0,0,180,168).data;
+ for(let y=0;y<168;y+=2)for(let x=0;x<180;x+=2){const i=(y*180+x)*4;if(d[i+3]>120)targets.push([x/180,y/168]);}
+ const N=2800;
+ for(let i=0;i<N;i++){const y=1-(i/(N-1))*2,r=Math.sqrt(1-y*y),th=i*2.399963;
+  parts.push({sx:Math.cos(th)*r,sy:y,sz:Math.sin(th)*r,t:targets[i%targets.length],d:Math.random()*.35,sage:Math.random()<.18,sz2:1+Math.random()*1.8});}
+ const q=new URLSearchParams(location.search),freeze=q.get('t');
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!freeze){finish();return;}
+ const t0=performance.now();
+ (function frame(now){const t=freeze?+freeze:(now-t0)/1000;draw(t);if(!freeze&&t<3.6)requestAnimationFrame(frame);})(t0);
+};
+function draw(t){
+ ctx.clearRect(0,0,W,H);const cx=W/2,cy=H*.42,R=Math.min(W,H)*.34,rot=t*1.4;
+ const logoW=Math.min(innerWidth*.72,340)*devicePixelRatio,logoH=logoW*580/620;
+ for(const p of parts){
+  // sphere swirl
+  const a=rot+p.d, x3=p.sx*Math.cos(a)-p.sz*Math.sin(a), z3=p.sx*Math.sin(a)+p.sz*Math.cos(a);
+  const sc=1/(1+z3*.25), sx=cx+x3*R*sc, sy=cy+p.sy*R*.92*sc;
+  // target on logo
+  const tx=cx+(p.t[0]-.5)*logoW, ty=cy+(p.t[1]-.5)*logoH;
+  const k=ease(clamp((t-.85-p.d)/.85));
+  // spiral: rotate offset around centre while condensing
+  const ang=(1-k)*2.2, dx=sx-cx,dy=sy-cy;
+  const px=cx+dx*Math.cos(ang)-dy*Math.sin(ang), py=cy+dx*Math.sin(ang)+dy*Math.cos(ang);
+  const x=px+(tx-px)*k, y=py+(ty-py)*k;
+  const fade=1-clamp((t-1.95)/.4);
+  ctx.globalAlpha=fade*(.35+.65*sc);
+  ctx.fillStyle=p.sage?'#91B47F':(k>.5?'#f3d27a':'#d8a93f');
+  ctx.beginPath();ctx.arc(x,y,p.sz2*devicePixelRatio*(.7+.5*sc),0,7);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ // crisp mark crossfade + fly to corner
+ const mo=clamp((t-1.95)/.4);mark.style.opacity=mo;
+ const f=ease(clamp((t-2.35)/.6));
+ const mw=Math.min(innerWidth*.72,340),mh=mw*580/620;
+ const startX=innerWidth/2,startY=innerHeight*.42,endX=16+29,endY=16+27;
+ const x=startX+(endX-startX)*f,y=startY+(endY-startY)*f,s=1-(1-58/mw)*f;
+ mark.style.transform=`translate(${x-startX}px,${y-startY}px) translate(-50%,-50%) scale(${s})`;
+ hero.style.opacity=clamp((t-2.75)/.6);
+ if(t>=2.95){corner.style.opacity=1;brand.style.opacity=clamp((t-2.95)/.4);mark.style.opacity=0;}
+ if(t>=3.35)voidEl.style.display='none';
+ window.__t=t;
+}
+function finish(){hero.style.opacity=1;corner.style.opacity=1;brand.style.opacity=1;voidEl.style.display='none';}
+</script></body></html>
